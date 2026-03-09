@@ -1,35 +1,83 @@
-import { Tabs } from 'expo-router';
-import React from 'react';
-
-import { HapticTab } from '@/components/haptic-tab';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { Tabs } from "expo-router"
+import { Ionicons } from "@expo/vector-icons"
 
 export default function TabLayout() {
-  const colorScheme = useColorScheme();
 
   return (
+
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
-        headerShown: false,
-        tabBarButton: HapticTab,
-      }}>
+
+        headerShown:false,
+
+        tabBarActiveTintColor:"#4f6ef7",
+
+        tabBarItemStyle:{
+          paddingVertical:10
+        },
+
+        tabBarStyle:{
+          position:"absolute",
+          height:80,
+          borderRadius:22,
+          marginHorizontal:16,
+          bottom:14,
+          paddingTop:8,
+          paddingBottom:12,
+          elevation:12,
+          backgroundColor:"#ffffff"
+        },
+
+        tabBarLabelStyle:{
+          fontSize:12,
+          fontWeight:"600"
+        }
+
+      }}
+    >
+
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Home',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="house.fill" color={color} />,
+          title:"Dashboard",
+          tabBarIcon:({color,size})=>(
+            <Ionicons name="grid" size={26} color={color}/>
+          )
         }}
       />
+
       <Tabs.Screen
-        name="explore"
+        name="devices"
         options={{
-          title: 'Explore',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="paperplane.fill" color={color} />,
+          title:"Devices",
+          tabBarIcon:({color,size})=>(
+            <Ionicons name="hardware-chip" size={26} color={color}/>
+          )
         }}
       />
+
+      <Tabs.Screen
+        name="finance"
+        options={{
+          title:"Finance",
+          tabBarIcon:({color,size})=>(
+            <Ionicons name="cash" size={26} color={color}/>
+          )
+        }}
+      />
+
+      <Tabs.Screen
+        name="payments"
+        options={{
+          title:"Payments",
+          tabBarIcon:({color,size})=>(
+            <Ionicons name="card" size={26} color={color}/>
+          )
+        }}
+      />
+
     </Tabs>
-  );
+
+  )
+
 }

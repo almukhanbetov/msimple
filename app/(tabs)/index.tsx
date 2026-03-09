@@ -1,98 +1,246 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from "react"
+import {
+  Animated,
+  FlatList,
+  StyleSheet,
+  Text,
+  View
+} from "react-native"
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import { SafeAreaView } from "react-native-safe-area-context"
+import GradientBackground from "../../components/GradientBackground"
 
-export default function HomeScreen() {
+import StatCarousel from "@/components/StatCarousel" 
+import DeviceCard from "@/components/DeviceCard" 
+import RevenueMiniChart from "@/components/RevenueMiniChart" 
+import { getDevices } from "@/services/api" 
+import AppHeader from "@/components/AppHeader" 
+
+type Device = {
+  account: number
+  device_name?: string
+  wifi_signal: number
+  transactions_sum?: number
+  payments_sum?: number
+  balance: number
+}
+
+export default function Dashboard() {
+
+  const [devices, setDevices] = useState<Device[]>([])
+  const [cash, setCash] = useState(0)
+  const [card, setCard] = useState(0)
+  const [history, setHistory] = useState<number[]>([0,0,0,0,0])
+
+  const fadeAnim = useRef(new Animated.Value(0)).current
+
+  useEffect(() => {
+
+    load()
+
+    const timer = setInterval(load, 5000)
+
+    return () => clearInterval(timer)
+
+  }, [])
+
+  async function load(){
+
+    try{
+
+      const data:Device[] = await getDevices()
+
+      setDevices(data)
+
+      let cashSum = 0
+      let cardSum = 0
+
+      data.forEach(d=>{
+        cashSum += Number(d.transactions_sum || 0)
+        cardSum += Number(d.payments_sum || 0)
+      })
+
+      setCash(cashSum)
+      setCard(cardSum)
+
+      const total = cashSum + cardSum
+
+      setHistory(prev => [...prev.slice(-4), total])
+
+      Animated.timing(fadeAnim,{
+        toValue:1,
+        duration:400,
+        useNativeDriver:true
+      }).start()
+
+    }catch(e){
+      console.log("Dashboard load error",e)
+    }
+
+  }
+
+  const total = cash + card
+
+  const statsData = useMemo(()=>[
+
+    {
+      id:"cash",
+      title:"Наличные",
+      value:cash,
+      icon:"💵",
+      colors:["#ecfdf3","#ffffff"],
+      accent:"#16a34a"
+    },
+
+    {
+      id:"card",
+      title:"Безнал",
+      value:card,
+      icon:"💳",
+      colors:["#eef4ff","#ffffff"],
+      accent:"#2563eb"
+    },
+
+    {
+      id:"total",
+      title:"Итого",
+      value:total,
+      icon:"💎",
+      colors:["#eef2ff","#ffffff"],
+      accent:"#4f6ef7"
+    }
+
+  ],[cash,card,total])
+
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
-  );
+    <SafeAreaView style={styles.safe}>
+
+      <Animated.View style={[styles.container,{opacity:fadeAnim}]}>
+
+        <FlatList
+          data={devices}
+          keyExtractor={(item)=>String(item.account)}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.content}
+
+          ListHeaderComponent={
+
+            <View>
+                <AppHeader/>
+              <Text style={styles.title}>
+                Dashboard
+              </Text>
+
+              <StatCarousel data={statsData} />
+
+              <View style={styles.chartCard}>
+
+                <Text style={styles.chartTitle}>
+                  Live график дохода
+                </Text>
+
+                <RevenueMiniChart values={history} />
+
+              </View>
+
+              <View style={styles.headerRow}>
+
+                <Text style={styles.sectionTitle}>
+                  Устройства
+                </Text>
+
+                <Text style={styles.sectionSubTitle}>
+                  Live обновление каждые 5 секунд
+                </Text>
+
+              </View>
+
+            </View>
+
+          }
+
+          renderItem={({item}) => (
+            <DeviceCard device={item}/>
+          )}
+
+          ItemSeparatorComponent={() => (
+            <View style={{height:14}}/>
+          )}
+
+        />
+
+      </Animated.View>
+
+    </SafeAreaView>
+
+  )
+
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+
+  safe:{
+    flex:1,
+    backgroundColor:"#f4f6fb"
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+
+  container:{
+    flex:1
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+
+  content:{
+    paddingBottom:30
   },
-});
+
+  title:{
+    fontSize:34,
+    fontWeight:"900",
+    color:"#0f172a",
+    paddingHorizontal:18,
+    marginTop:6,
+    marginBottom:14
+  },
+
+  chartCard:{
+    backgroundColor:"rgba(255,255,255,0.85)",
+    marginHorizontal:16,
+    marginTop:8,
+    borderRadius:24,
+    padding:18,
+
+    shadowColor:"#111827",
+    shadowOffset:{width:0,height:8},
+    shadowOpacity:0.06,
+    shadowRadius:16,
+    elevation:3
+  },
+
+  chartTitle:{
+    fontSize:18,
+    fontWeight:"800",
+    color:"#111827",
+    marginBottom:8
+  },
+
+  headerRow:{
+    paddingHorizontal:16,
+    marginTop:16,
+    marginBottom:12
+  },
+
+  sectionTitle:{
+    fontSize:22,
+    fontWeight:"900",
+    color:"#111827"
+  },
+
+  sectionSubTitle:{
+    marginTop:4,
+    fontSize:13,
+    color:"#6b7280",
+    fontWeight:"600"
+  }
+
+})
