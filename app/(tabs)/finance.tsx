@@ -8,9 +8,9 @@ import {
 
 import { SafeAreaView } from "react-native-safe-area-context"
 
-import AppHeader from "../../components/AppHeader"
-import RevenueMiniChart from "../../components/RevenueMiniChart"
-import { getDevices } from "../../services/api"
+import AppHeader from "@/components/AppHeader"
+import RevenueMiniChart from "@/components/RevenueMiniChart" 
+import { getDevices } from "@/services/api" 
 
 export default function FinanceScreen(){
 

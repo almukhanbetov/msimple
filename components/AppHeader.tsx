@@ -1,6 +1,6 @@
-import React from "react"
-import { View, Text, StyleSheet, Image } from "react-native"
 import { BlurView } from "expo-blur"
+import React from "react"
+import { Image, StyleSheet, Text, View } from "react-native"
 
 export default function AppHeader() {
   return (
@@ -16,7 +16,7 @@ export default function AppHeader() {
 
           <View style={styles.profile}>
             <Image
-              source={{ uri: "https://i.pravatar.cc/150?img=12" }}
+              source={{ uri: `https://api.smart24.kz/uploads/agent.png` }}
               style={styles.avatar}
             />
             <View>

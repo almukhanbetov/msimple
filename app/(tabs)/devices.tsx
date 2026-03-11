@@ -41,9 +41,7 @@ export default function DevicesScreen() {
     }
 
   }
-
   return (
-
     <SafeAreaView style={styles.safe}>
 
       <View style={styles.container}>
